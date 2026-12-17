@@ -1,0 +1,22 @@
+
+---
+- name: Automated Configuration Management
+  hosts: localhost
+  connection: local
+  become: false
+
+  tasks:
+    - name: Display automation message
+      debug:
+        msg: "Ansible automation is working successfully!"
+
+    - name: Create project directory
+      file:
+        path: /tmp/ansible-demo
+        state: directory
+        mode: '0755'
+
+    - name: Create configuration file
+      copy:
+        content: "Configuration managed by Ansible"
+        dest: /tmp/ansible-demo/config.txt
