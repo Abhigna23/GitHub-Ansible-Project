@@ -1,0 +1,75 @@
+
+version: 2.1
+
+jobs:
+
+  checkout-code:
+    docker:
+      - image: cimg/python:3.12
+    steps:
+      - checkout
+      - run:
+          name: Source Code Checkout
+          command: echo "Source code checked out successfully"
+
+  build-application:
+    docker:
+      - image: cimg/python:3.12
+    steps:
+      - checkout
+      - run:
+          name: Install Dependencies
+          command: pip install -r requirements.txt
+
+  automated-testing:
+    docker:
+      - image: cimg/python:3.12
+    steps:
+      - checkout
+      - run:
+          name: Run Application Tests
+          command: |
+            pip install -r requirements.txt
+            pytest -v
+
+  docker-build:
+    docker:
+      - image: cimg/base:stable
+    steps:
+      - checkout
+      - setup_remote_docker
+      - run:
+          name: Build Docker Image
+          command: docker build -t circleci-demo:latest .
+
+  deployment-health-check:
+    docker:
+      - image: cimg/base:stable
+    steps:
+      - checkout
+      - setup_remote_docker
+      - run:
+          name: Deploy and Verify Application
+          command: |
+            docker build -t circleci-demo:latest .
+            docker run -d --name circleci-app -p 5000:5000 circleci-demo:latest
+            sleep 5
+            docker exec circleci-app python -c "import urllib.request; print(urllib.request.urlopen('http://localhost:5000/health').read().decode())"
+            docker stop circleci-app
+
+workflows:
+  five-stage-pipeline:
+    jobs:
+      - checkout-code
+      - build-application:
+          requires:
+            - checkout-code
+      - automated-testing:
+          requires:
+            - build-application
+      - docker-build:
+          requires:
+            - automated-testing
+      - deployment-health-check:
+          requires:
+            - docker-build
